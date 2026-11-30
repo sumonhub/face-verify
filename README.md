@@ -15,10 +15,14 @@
   <img alt="On-device ML" src="https://img.shields.io/badge/ML-on--device%20(LiteRT%20%2B%20ML%20Kit)-FF6F00">
 </p>
 
-<!--
-Screenshots: add images under docs/screenshots/ and show them here, for example:
-<p align="center"><img src="docs/screenshots/verify.png" width="240"> <img src="docs/screenshots/enroll.png" width="240"></p>
--->
+<p align="center">
+  <img src="docs/screenshots/home.png" width="19%" alt="Home screen">
+  <img src="docs/screenshots/enroll.png" width="19%" alt="Enrollment">
+  <img src="docs/screenshots/challenge.png" width="19%" alt="Liveness challenge: blink slowly">
+  <img src="docs/screenshots/match.png" width="19%" alt="Face recognised">
+  <img src="docs/screenshots/result.png" width="19%" alt="Result and calibration prompt">
+</p>
+<p align="center"><sub>Home · enrollment · liveness challenge · match · result. Screenshots from a real phone running the test app.</sub></p>
 
 ## Why this project
 
