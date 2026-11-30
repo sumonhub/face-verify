@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
@@ -54,11 +58,11 @@ import com.sumonlogs.faceverify.core.api.FaceMatchResult
 import com.sumonlogs.faceverify.core.api.StageTiming
 import com.sumonlogs.faceverify.core.engine.FaceModels
 import com.sumonlogs.faceverify.core.ui.components.FaceButton
+import com.sumonlogs.faceverify.core.ui.components.FaceButtonStyle
 import com.sumonlogs.faceverify.core.ui.components.FaceGlyph
 import com.sumonlogs.faceverify.core.ui.components.FaceIcon
 import com.sumonlogs.faceverify.core.ui.theme.FaceColors
 import com.sumonlogs.faceverify.core.ui.theme.FaceTypography
-import com.sumonlogs.faceverify.harness.telemetry.UploadStats
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -78,14 +82,11 @@ fun HomeRoute(
     val timings by diagnostics.stageTimings.collectAsStateWithLifecycle()
     val aligned by diagnostics.alignedFace.collectAsStateWithLifecycle()
     val bench by controller.bench.collectAsStateWithLifecycle()
-    val uploads by controller.uploads.collectAsStateWithLifecycle()
-    val installId by controller.installId.collectAsStateWithLifecycle()
     val tally by controller.tally.collectAsStateWithLifecycle()
     HomeScreen(
         HomeUi(
             faces = faces, active = active, busy = busy, lastCheck = lastCheck, stats = stats, debug = debug,
             timings = timings, aligned = aligned, bench = bench, tally = tally,
-            sharingAvailable = controller.sharingAvailable, uploads = uploads, installId = installId,
         ),
         HomeActions(
             onEnroll = onEnroll,
@@ -114,10 +115,6 @@ data class HomeUi(
     val bench: BenchState = BenchState.Idle,
     /** The tester's right / wrong answers for the active model. */
     val tally: VerdictTally = VerdictTally(),
-    /** False hides the debug data card (no Firebase project in this build: nothing is sent then). */
-    val sharingAvailable: Boolean = false,
-    val uploads: UploadStats = UploadStats(),
-    val installId: String? = null,
 )
 
 class HomeActions(
@@ -138,6 +135,7 @@ class HomeActions(
 @Composable
 fun HomeScreen(ui: HomeUi, actions: HomeActions) {
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var devToolsOpen by rememberSaveable { mutableStateOf(false) }
     val activeId = ui.active?.model?.id
     val usable = ui.faces.orEmpty().filter { it.isUsableWith(activeId) }
 
@@ -150,26 +148,44 @@ fun HomeScreen(ui: HomeUi, actions: HomeActions) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.app_name), style = FaceTypography.ScreenTitle, color = FaceColors.TextPrimary)
-        // The model comes first: enrolling and verifying both use it. Then verify (the everyday action),
-        // enroll, and the people enrolled with this model; then the result and the count.
-        if (ui.active != null) ModelCard(ui.active, actions)
+        Hero()
         val verdictPending = ui.lastCheck?.needsVerdict == true
         FaceButton(
             stringResource(if (ui.busy) R.string.harness_verifying else R.string.harness_verify),
             actions.onVerify,
             enabled = !ui.busy && usable.isNotEmpty() && !verdictPending,
+            glyph = FaceGlyph.Camera,
         )
-        FaceButton(stringResource(R.string.harness_enroll), actions.onEnroll, glyph = FaceGlyph.Person)
+        FaceButton(stringResource(R.string.harness_enroll), actions.onEnroll, style = FaceButtonStyle.Outline, glyph = FaceGlyph.Person)
+        if (ui.faces != null && usable.isEmpty()) {
+            Text(
+                stringResource(R.string.harness_verify_needs_enroll),
+                style = FaceTypography.Caption,
+                color = FaceColors.TextMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (ui.active != null) {
+            Text(
+                stringResource(R.string.harness_model_line, ui.active.model.displayName, fmt(ui.active.threshold)),
+                style = FaceTypography.Caption,
+                color = FaceColors.TextMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         EnrolledList(ui.faces, activeId, onDeleteRequest = { pendingDeleteId = it.id })
         ui.lastCheck?.let { ResultCard(it, actions.onAnswer) }
-        VerdictCard(ui.tally, ui.active, actions)
-        if (ui.sharingAvailable) {
-            SharingCard(ui)
+        // Model, threshold, calibration and debug numbers are for testing, so they sit behind one header.
+        DeveloperToolsHeader(devToolsOpen) { devToolsOpen = !devToolsOpen }
+        if (devToolsOpen) {
+            if (ui.active != null) ModelCard(ui.active, actions)
+            VerdictCard(ui.tally, ui.active, actions)
+            if (ui.active != null) CalibrationCard(ui.active, ui.stats, actions)
+            PerformanceCard(ui, actions)
+            DebugPanel(ui.lastCheck?.result, ui.debug, ui.aligned)
         }
-        if (ui.active != null) CalibrationCard(ui.active, ui.stats, actions)
-        PerformanceCard(ui, actions)
-        DebugPanel(ui.lastCheck?.result, ui.debug, ui.aligned)
     }
 
     val pending = ui.faces?.firstOrNull { it.id == pendingDeleteId }
@@ -188,6 +204,67 @@ fun HomeScreen(ui: HomeUi, actions: HomeActions) {
                 TextButton({ pendingDeleteId = null }) { Text(stringResource(R.string.harness_cancel), style = FaceTypography.BodySemiBold) }
             },
         )
+    }
+}
+
+@Composable
+private fun Hero() {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(FaceColors.Night, FaceColors.Navy)))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).background(FaceColors.white(0.12f), CircleShape), contentAlignment = Alignment.Center) {
+                FaceIcon(FaceGlyph.Person, null, 24.dp, 2f, FaceColors.Mint)
+            }
+            Text(stringResource(R.string.app_name), style = FaceTypography.Headline, color = FaceColors.White)
+        }
+        Text(stringResource(R.string.harness_tagline), style = FaceTypography.BodyRelaxed, color = FaceColors.white(0.8f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeroPill(stringResource(R.string.harness_pill_on_device))
+            HeroPill(stringResource(R.string.harness_pill_encrypted))
+        }
+    }
+}
+
+@Composable
+private fun HeroPill(text: String) {
+    Text(
+        text,
+        style = FaceTypography.Pill,
+        color = FaceColors.Mint,
+        modifier = Modifier
+            .background(FaceColors.white(0.12f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun DeveloperToolsHeader(open: Boolean, onToggle: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(FaceColors.BgSurface, RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onToggle)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.harness_dev_tools), style = FaceTypography.CardTitle, color = FaceColors.Navy)
+            Text(stringResource(R.string.harness_dev_tools_hint), style = FaceTypography.CaptionSmall, color = FaceColors.TextMuted)
+        }
+        Text(
+            stringResource(if (open) R.string.harness_hide else R.string.harness_show),
+            style = FaceTypography.LabelSemiBold,
+            color = FaceColors.ButtonBlue,
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        FaceIcon(FaceGlyph.Up, null, 20.dp, 2.2f, FaceColors.ButtonBlue, Modifier.rotate(if (open) 0f else 180f))
     }
 }
 
@@ -433,24 +510,6 @@ private fun DebugPanel(result: FaceMatchResult?, debug: FaceDebugInfo, aligned: 
                     modifier = Modifier.fillMaxWidth().height(220.dp).padding(top = 8.dp),
                 )
             }
-        }
-    }
-}
-
-/** Upload status of the debug data that every check sends to Firebase. */
-@Composable
-private fun SharingCard(ui: HomeUi) {
-    Card {
-        Text(stringResource(R.string.harness_share_title), style = FaceTypography.CardTitle, color = FaceColors.Navy)
-        Text(stringResource(R.string.harness_share_body), style = FaceTypography.Body, color = FaceColors.TextMuted)
-        Text(
-            stringResource(R.string.harness_share_status, ui.uploads.delivered, ui.uploads.waiting, ui.uploads.failed),
-            style = FaceTypography.CaptionSmall,
-            color = FaceColors.TextMuted,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        ui.installId?.let {
-            Text(stringResource(R.string.harness_share_id, it.take(8)), style = FaceTypography.CaptionSmall, color = FaceColors.TextMuted)
         }
     }
 }

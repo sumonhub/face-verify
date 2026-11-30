@@ -70,9 +70,14 @@
     <string name="harness_perf_bench">Benchmark threads</string>
     <string name="harness_perf_running">Benchmarking…</string>
     <string name="harness_perf_bench_header">Per model and CPU threads (T) · average ms · p95 ms</string>
-    <string name="harness_share_title">Debug data</string>
-    <string name="harness_share_body">Every check sends its numbers (scores, timings, light, phone model), the aligned face picture and crash reports to Firebase.</string>
-    <string name="harness_share_status">Sent %1$d · waiting %2$d · failed %3$d</string>
-    <string name="harness_share_id">Tester ID %1$s</string>
     <string name="harness_debug_selfie">Selfie</string>
+    <string name="harness_tagline">Recognises who is in front of the camera, checks they are really there, and keeps everything on this phone.</string>
+    <string name="harness_pill_on_device">On-device</string>
+    <string name="harness_pill_encrypted">Encrypted</string>
+    <string name="harness_verify_needs_enroll">Enroll someone first, then you can verify.</string>
+    <string name="harness_model_line">Model %1$s · threshold %2$s</string>
+    <string name="harness_dev_tools">Developer tools</string>
+    <string name="harness_dev_tools_hint">Model, threshold, calibration, performance, debug</string>
+    <string name="harness_show">Show</string>
+    <string name="harness_hide">Hide</string>
 </resources>
