@@ -1,9 +1,5 @@
 *.iml
-# Firebase project config and keys stay out of the public repo (see docs/firebase-setup.md).
-app/google-services.json
-*service-account*.json
-*serviceAccount*.json
-# Tester data is biometric: face crops, exported check records and embeddings never go into git.
+# Biometric data: face crops, check records and embeddings never go into git.
 /eval-data/
 /crops/
 /checks*.csv
@@ -24,3 +20,5 @@ app/google-services.json
 local.properties
 .kotlin
 /.idea/
+# Leftover Firebase config from before it was removed; never commit it.
+app/google-services.json

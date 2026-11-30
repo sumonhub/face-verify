@@ -18,9 +18,9 @@ crops/
   share a session, so results are not inflated by near-duplicate frames.
 - Use at least 4 employees with 2+ sessions (more is far better) and vary lighting, distance, angle,
   expression and phone. Include look-alikes and relatives if you have them.
-- The app already shows the aligned crop in the test screen. A consented export of those crops from
-  testers is the intended source. They are face images: store them like biometric data and delete them
-  when the evaluation is done.
+- The app shows the aligned crop in its test screen, and `tools/align_photos.py` makes the same kind of
+  crop from ordinary photos. They are face images: get consent, store them like biometric data and delete
+  them when the evaluation is done.
 
 **Only have ordinary photos?** `tools/align_photos.py` aligns them to the 112×112 template with MediaPipe
 Face Landmarker (offline evaluation only; `pip install mediapipe`, plus the 478-point
@@ -69,6 +69,6 @@ A FAR target needs roughly 10/FAR impostor pairs to mean anything; the report sa
 ## What this does not measure
 
 Latency, RAM and battery (needs devices), licence (needs legal review), and spoof resistance (needs
-attack recordings). The end-to-end pipeline including ML Kit alignment is judged by the Firebase tester
-data and `tools/analyze_checks.py`; this tool judges the embedding model and template strategy once the
+attack recordings). The end-to-end pipeline including ML Kit alignment is judged by the in-app Right / Wrong
+calibration; this tool judges the embedding model and template strategy once the
 crop is fixed.
