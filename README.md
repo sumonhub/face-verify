@@ -7,7 +7,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sumonhub/face-verify/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sumonhub/face-verify/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-Apache--2.0-blue"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%208.1%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white">
@@ -22,7 +21,7 @@
   <img src="docs/screenshots/match.png" width="19%" alt="Face recognised">
   <img src="docs/screenshots/result.png" width="19%" alt="Result and calibration prompt">
 </p>
-<p align="center"><sub>Home · enrollment · liveness challenge · match · result. Screenshots from a real phone running the test app.</sub></p>
+<p align="center"><sub>Home · enrollment · liveness challenge · match · result. Screenshots from a real phone running the test app (the camera view is replaced with a placeholder).</sub></p>
 
 ## Why this project
 
@@ -128,7 +127,6 @@ active model's people are matched. Sources, hashes and licence texts are in the 
 | Architecture | MVI view models, Koin dependency injection, a pure Kotlin engine with no Android types |
 | Storage | DataStore + AES-256-GCM with an Android Keystore key |
 | Build | AGP 9.4, R8 in release, baseline profile, `minSdk 27` |
-| CI | GitHub Actions: unit tests, lint, debug build |
 
 ## Architecture
 
