@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -304,6 +305,8 @@ private fun ModelCard(active: ActiveFaceModel, actions: HomeActions) {
             onValueChangeFinished = { actions.onThreshold(Math.round(dragging * 100) / 100f) },
             valueRange = 0.2f..0.9f,
             steps = 69,
+            // 70 tick dots on a thin track look like noise; the value above the slider is what matters.
+            colors = SliderDefaults.colors(activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
         )
     }
 }
